@@ -9,7 +9,7 @@ build.verbose = true
 
 [project]
 name = "green-igen"
-version = "0.2.8"
+version = "0.2.9"
 authors = [
   { name="Sergei Iskakov" },
   { name="Gaurav Harsha", email="gharsha@umich.edu" },
