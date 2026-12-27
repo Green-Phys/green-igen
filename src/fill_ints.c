@@ -41,7 +41,7 @@ static int shloc_partition(int *kshloc, int *ao_loc, int ksh0, int ksh1, int dkm
         int loclast = ao_loc[ksh0];
         kshloc[0] = ksh0;
         for (ksh = ksh0+1; ksh < ksh1; ksh++) {
-                assert(ao_loc[ksh+1] - ao_loc[ksh] < dkmax);
+                assert(ao_loc[ksh+1] - ao_loc[ksh] <= dkmax);
                 if (ao_loc[ksh+1] - loclast > dkmax) {
                         nloc += 1;
                         kshloc[nloc] = ksh;
@@ -421,7 +421,9 @@ static void _nr3c_fill_k(int (*intor)(), void (*fsort)(),
         const int di = ao_loc[ish+1] - ao_loc[ish];
         const int dj = ao_loc[jsh+1] - ao_loc[jsh];
         const int dij = di * dj;
-        int dkmax = INTBUFMAX10 / dij;
+        /* A single auxiliary shell cannot be partitioned further. */
+        const int dk_shell = GTOmax_shell_dim(ao_loc, shls_slice+4, 1);
+        int dkmax = MAX(INTBUFMAX10 / dij, dk_shell);
         int kshloc[ksh1-ksh0+1];
         int nkshloc = shloc_partition(kshloc, ao_loc, ksh0, ksh1, dkmax);
 
@@ -922,6 +924,13 @@ void PBCnr3c_drv(int (*intor)(), void (*fill)(), double complex *eri,
                         nkpts*MIN(nimgs,IMGBLK) * OF_CMPLX + nimgs;
 // MAX(INTBUFMAX, dijk) to ensure buffer is enough for at least one (i,j,k) shell
                 count*= MAX(INTBUFMAX, dijk) * comp;
+        } else if (fill == &PBCnr3c_fill_ks1 || fill == &PBCnr3c_fill_ks2) {
+                /* Match the minimum one-shell block in _nr3c_fill_k. */
+                const size_t dijk = (size_t)GTOmax_shell_dim(ao_loc, shls_slice+0, 1) *
+                                     GTOmax_shell_dim(ao_loc, shls_slice+2, 1) *
+                                     GTOmax_shell_dim(ao_loc, shls_slice+4, 1);
+                count = (nkpts * OF_CMPLX + nimgs) * MAX((size_t)INTBUFMAX10, dijk) * comp;
+                count += (size_t)nimgs * nkpts * OF_CMPLX;
         } else {
                 count = (nkpts * OF_CMPLX + nimgs) * INTBUFMAX10 * comp;
                 count+= nimgs * nkpts * OF_CMPLX;
